@@ -42,7 +42,7 @@ docs/REVERSE_NOTES.md                            # 逆向分析笔记
 tools/frida/                                     # Frida 验证脚本
 ```
 
-## 待办
+## To Do
 
 - [ ] 弹窗阈值 THRESHOLD 的具体数值确认（可能来自服务端配置）
 - [ ] `download.free_credits`（免费下载次数）是否可扩展利用

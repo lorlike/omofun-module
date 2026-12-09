@@ -9,5 +9,5 @@
     <string name="usage_title">使用说明</string>
     <string name="usage_body">1. 在 LSPosed 管理器中启用本模块，作用域勾选 omofun\n2. 切换开关后，强停 omofun 并重新打开即可生效</string>
     <string name="status_active">模块已生效</string>
-    <string name="status_inactive">模块未生效：请在 LSPosed 管理器中启用本模块后重启手机</string>
+    <string name="status_inactive">模块未生效：请在 LSPosed 管理器中启用本模块并勾选 omofun 作用域，然后强停 omofun 重新打开</string>
 </resources>

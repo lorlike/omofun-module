@@ -66,8 +66,11 @@ public class MainHook implements IXposedHookLoadPackage, IXposedHookZygoteInit {
     private static final String KEY_BLOCK_UPDATE = "block_update_popup";
 
     // Fake versionCode reported to the app when block-update is ON.
-    // Must stay positive and fit int; 0x3FFFFFFF is far above any real release.
-    private static final int FAKE_VERSION_CODE = 0x3FFFFFFF;
+    // Kept well inside int32 and formatted like a real version so downstream
+    // string/protobuf handling does not blow up (huge values caused the app
+    // to throw and abort the whole update flow - worked by accident).
+    private static final int FAKE_VERSION_CODE = 99999999;
+    private static final String FAKE_VERSION_NAME = "9.9.9";
 
     private static String modulePath = null;
 
@@ -153,6 +156,10 @@ public class MainHook implements IXposedHookLoadPackage, IXposedHookZygoteInit {
                         XposedHelpers.setIntField(info, "versionCode", FAKE_VERSION_CODE);
                         try {
                             XposedHelpers.setLongField(info, "longVersionCode", FAKE_VERSION_CODE);
+                        } catch (Throwable ignored) {
+                        }
+                        try {
+                            XposedHelpers.setObjectField(info, "versionName", FAKE_VERSION_NAME);
                         } catch (Throwable ignored) {
                         }
                     } catch (Throwable t) {

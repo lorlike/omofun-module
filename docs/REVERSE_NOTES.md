@@ -136,21 +136,25 @@ getPackageInfo 所以伪装无效; 同时 hook getApplicationInfo (int/Flags 两
 
 ### 压制方式 (block_update_popup 开关)
 
-hook 以下方法的返回值, 将 versionCode / longVersionCode 改写为 0x3FFFFFFF:
+hook 以下方法的返回值, 将 versionCode/longVersionCode 改写为 99999999、
+versionName 改写为 "9.9.9":
 - `ApplicationPackageManager.getPackageInfo(String, int)`
 - `ApplicationPackageManager.getPackageInfo(String, PackageInfoFlags)`
 - `ApplicationPackageManager.getApplicationInfo(String, int)`
 - `ApplicationPackageManager.getApplicationInfo(String, ApplicationInfoFlags)`
 - `ApplicationPackageManager.getPackageInfoAsUser(String, int, int)`
 
-效果: Dart 上报的 build_number = 1073741823 → 本地/服务端对比后 "版本不落后"
+效果: Dart 上报的 build_number = 99999999 → 本地/服务端对比后 "版本不落后"
 → 不弹更新提示。
+
+> 调参记录: 最初用 0x3FFFFFFF (1073741823) 伪装, app 会在更新流程抛异常
+> (因异常中断而"不弹", 但伴随 SIGSEGV 风险); 改为温和的 99999999/9.9.9 后
+> 无异常且不弹, 伪装被正常处理。
 
 注意: gRPC 走 TLS (Dart 层终结, 自签证书 pinning, assets/flutter_assets/assets/cert/),
 网络层无法拦截; 伪装客户端版本号是唯一 LSPosed 可行点。
 
-副作用提示: "我的"页面/关于页显示的版本号也会变成 1073741823 (或对应大数),
-这是预期行为。
+副作用提示: "我的"页面/关于页显示的版本号会变成 9.9.9 (99999999), 这是预期行为。
 
 ## 10. 开发环境备忘
 

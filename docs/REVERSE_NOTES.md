@@ -175,8 +175,12 @@ versionName 改写为 "9.9.9":
 
 ## 12. 待办 / 后续方向
 
+技术待办:
+
 - [ ] 弹窗阈值 THRESHOLD 的具体数值未确认 (可能来自服务端配置)
 - [ ] `download.free_credits` 是否也可利用 (无限下载次数?)
 - [ ] 第三方广告 SDK (穿山甲/快手/sigmob/windmill) 的激励视频加载链路
 - [ ] gRPC 本地代理 (libgrpc-proxy-lib.so) 与广告请求的关系
 - [ ] omofun app 更新后键名/逻辑变更的跟踪方案
+- [ ] 更新提示: "关于"页版本号显示为 9.9.9 (伪装副作用), 可考虑只 mock
+      CheckAppVersion 上报值而不改全局版本号

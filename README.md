@@ -44,7 +44,6 @@ tools/frida/                                     # Frida 验证脚本
 
 ## 待办
 
-- [ ] 更新提示: "关于"页版本号显示为 9.9.9 (伪装副作用), 可考虑只 mock CheckAppVersion 上报值
 - [ ] 弹窗阈值 THRESHOLD 的具体数值确认（可能来自服务端配置）
 - [ ] `download.free_credits`（免费下载次数）是否可扩展利用
 - [ ] 第三方广告 SDK（穿山甲/快手/sigmob/windmill）激励视频链路分析

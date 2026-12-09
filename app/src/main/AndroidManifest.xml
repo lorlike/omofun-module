@@ -22,7 +22,7 @@
             android:value="true" />
         <meta-data
             android:name="xposeddescription"
-            android:value="Suppress Omofun sponsor ad popup (SponsorRequestSheet)" />
+            android:value="omofun 去弹窗模块：去除赞助弹窗、更新提示" />
         <meta-data
             android:name="xposedminversion"
             android:value="93" />

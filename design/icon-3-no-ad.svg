@@ -1,0 +1,10 @@
+<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+  <!-- 方案3(重做): AD 字样 + 禁止环 - 最直白的"禁广告"表意, 无任何播放元素歧义 -->
+  <rect x="4" y="4" width="92" height="92" rx="22" fill="#FF4F8B"/>
+  <!-- 白色 "AD" 字样 -->
+  <text x="50" y="58" text-anchor="middle" font-family="Arial Black, Arial, sans-serif"
+        font-size="34" font-weight="900" fill="#FFFFFF" letter-spacing="2">AD</text>
+  <!-- 禁止环+斜线(粗, 盖在 AD 上, 环内镂空让 AD 仍可读) -->
+  <circle cx="50" cy="50" r="32" fill="none" stroke="#1E1E24" stroke-width="7"/>
+  <line x1="28" y1="72" x2="72" y2="28" stroke="#1E1E24" stroke-width="7" stroke-linecap="round"/>
+</svg>

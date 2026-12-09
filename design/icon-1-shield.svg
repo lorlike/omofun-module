@@ -1,0 +1,15 @@
+<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+  <!-- 方案1: 盾牌拦截 - 经典"屏蔽"语义, 盾牌+被挡住的弹窗气泡 -->
+  <!-- 圆角方形背景 -->
+  <rect x="4" y="4" width="92" height="92" rx="22" fill="#1E1E24"/>
+  <!-- 弹窗气泡 (被挡在盾后, 半透明) -->
+  <g opacity="0.45">
+    <rect x="30" y="30" width="44" height="30" rx="6" fill="#FF4F8B"/>
+    <path d="M 42 60 L 46 68 L 52 60 Z" fill="#FF4F8B"/>
+  </g>
+  <!-- 盾牌 -->
+  <path d="M 50 26 L 72 34 L 72 52 C 72 66 62 74 50 78 C 38 74 28 66 28 52 L 28 34 Z"
+        fill="#2A2A33" stroke="#FF4F8B" stroke-width="4"/>
+  <!-- 盾牌上的禁止斜线 -->
+  <line x1="36" y1="72" x2="64" y2="36" stroke="#FF4F8B" stroke-width="4" stroke-linecap="round"/>
+</svg>

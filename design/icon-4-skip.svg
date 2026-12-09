@@ -1,0 +1,15 @@
+<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+  <!-- 方案4(重做): 弹窗气泡 + "跳过"箭头 - 取自真实交互: 点"暂时跳过", 箭头表示跳过弹窗 -->
+  <rect x="4" y="4" width="92" height="92" rx="22" fill="#1E1E24"/>
+  <!-- 弹窗气泡(完整但半透明, 表示"它出现过") -->
+  <g opacity="0.85">
+    <rect x="22" y="24" width="56" height="34" rx="8" fill="#2A2A33" stroke="#FF4F8B" stroke-width="4"/>
+    <path d="M 34 58 L 40 68 L 46 58 Z" fill="#2A2A33" stroke="#FF4F8B" stroke-width="3"/>
+    <!-- 气泡内三行文本线 -->
+    <line x1="30" y1="34" x2="70" y2="34" stroke="#FF4F8B" stroke-width="3.5" stroke-linecap="round"/>
+    <line x1="30" y1="44" x2="62" y2="44" stroke="#FF4F8B" stroke-width="3.5" stroke-linecap="round" opacity="0.6"/>
+  </g>
+  <!-- 大大的跳过箭头(双箭头 »), 从气泡下方穿过指向右, 表示"跳过它" -->
+  <path d="M 24 80 L 36 70 L 48 80" fill="none" stroke="#FF4F8B" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M 48 80 L 60 70 L 72 80" fill="none" stroke="#FF4F8B" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

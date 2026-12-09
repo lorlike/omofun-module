@@ -1,0 +1,17 @@
+<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+  <!-- 方案5: 字母O + 弹窗坠落 - "O"=omofun, 顶上一个小气泡带着禁止符往下掉(被丢弃) -->
+  <rect x="4" y="4" width="92" height="92" rx="22" fill="#1E1E24"/>
+  <!-- 大 O (omofun 首字母), 圆环造型 -->
+  <circle cx="50" cy="56" r="26" fill="none" stroke="#FF4F8B" stroke-width="9"/>
+  <!-- O 内的点 (播放键变体: 小三角) -->
+  <path d="M 45 49 L 59 56 L 45 63 Z" fill="#FF4F8B"/>
+  <!-- 上方坠落的小弹窗气泡 (被划掉) -->
+  <g transform="translate(56 12)">
+    <rect x="0" y="0" width="22" height="14" rx="4" fill="#FF4F8B" opacity="0.85"/>
+    <path d="M 6 14 L 10 20 L 14 14 Z" fill="#FF4F8B" opacity="0.85"/>
+    <line x1="2" y1="11" x2="20" y2="3" stroke="#1E1E24" stroke-width="3" stroke-linecap="round"/>
+  </g>
+  <!-- 坠落运动线 -->
+  <line x1="50" y1="22" x2="46" y2="27" stroke="#FFB7D1" stroke-width="3" stroke-linecap="round" opacity="0.7"/>
+  <line x1="58" y1="26" x2="55" y2="31" stroke="#FFB7D1" stroke-width="3" stroke-linecap="round" opacity="0.5"/>
+</svg>

@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html>
+<head><meta charset="utf-8"><style>html,body{margin:0;padding:0;overflow:hidden}</style></head>
+<body>
+<!-- 尺寸由 URL 参数注入 -->
+<script>
+  const p = new URLSearchParams(location.search);
+  const size = parseInt(p.get('size') || '512');
+  document.body.innerHTML = `<div id="stage" style="width:${size}px;height:${size}px"></div>`;
+  fetch(p.get('src')).then(r => r.text()).then(svg => {
+    // strip comments, set explicit size
+    svg = svg.replace(/<!--[\s\S]*?-->/g, '');
+    svg = svg.replace('<svg ', `<svg width="${size}" height="${size}" `);
+    document.getElementById('stage').innerHTML = svg;
+    document.title = 'ready';
+  });
+</script>
+</body>
+</html>

@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>omofun module 图标方案 v2</title>
+<style>
+  body { background: #141419; color: #e8e8ec; font-family: -apple-system, "Segoe UI", "Microsoft YaHei", sans-serif; margin: 0; padding: 40px; }
+  h1 { font-size: 22px; font-weight: 600; margin-bottom: 4px; }
+  .sub { color: #8888a0; font-size: 13px; margin-bottom: 32px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 24px; }
+  .card { background: #1E1E26; border-radius: 16px; padding: 20px; transition: transform .2s, box-shadow .2s; }
+  .card:hover { transform: translateY(-4px); box-shadow: 0 12px 32px rgba(255,79,139,.15); }
+  .icon-wrap { display: flex; justify-content: center; margin-bottom: 16px; }
+  .icon-wrap svg { width: 140px; height: 140px; filter: drop-shadow(0 4px 12px rgba(0,0,0,.4)); }
+  .num { color: #FF4F8B; font-weight: 700; font-size: 13px; }
+  .name { font-size: 15px; font-weight: 600; margin: 4px 0 8px; }
+  .desc { font-size: 12.5px; color: #9a9ab0; line-height: 1.6; }
+  .hint { color: #666; font-size: 11px; margin-top: 10px; }
+</style>
+</head>
+<body>
+<h1>omofun module — 图标方案 v2</h1>
+<div class="sub">修正: 不再划掉播放器 (避免"禁止播放"歧义) — 播放元素完好活跃, 被禁止/移除的是广告元素本身</div>
+<div class="grid">
+
+  <div class="card">
+    <div class="icon-wrap"><svg viewBox="0 0 100 100"><rect x="4" y="4" width="92" height="92" rx="22" fill="#1E1E24"/><rect x="20" y="34" width="44" height="32" rx="6" fill="#2A2A33" stroke="#FF4F8B" stroke-width="4"/><path d="M 36 42 L 50 50 L 36 58 Z" fill="#FF4F8B"/><g transform="translate(58 14)"><rect x="0" y="0" width="26" height="16" rx="5" fill="#FF4F8B" opacity="0.9"/><path d="M 7 16 L 12 23 L 17 16 Z" fill="#FF4F8B" opacity="0.9"/><line x1="3" y1="8" x2="23" y2="8" stroke="#1E1E24" stroke-width="3" stroke-linecap="round" opacity="0.7"/><line x1="2" y1="3" x2="24" y2="15" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round"/></g><path d="M 62 40 Q 72 30, 78 26" fill="none" stroke="#FFB7D1" stroke-width="3" stroke-linecap="round" stroke-dasharray="1 6" opacity="0.8"/></svg></div>
+    <div class="num">方案 1</div>
+    <div class="name">广告弹出屏幕</div>
+    <div class="desc">播放器完好且亮着（播放不受影响），广告气泡正被"弹出"屏幕外，气泡上带禁止符和抛物线动势。语义：播放继续，广告出门。</div>
+  </div>
+
+  <div class="card">
+    <div class="icon-wrap"><svg viewBox="0 0 100 100"><rect x="4" y="4" width="92" height="92" rx="22" fill="#1E1E24"/><path d="M 24 30 L 44 28 L 42 44 L 24 46 Z" fill="#FF4F8B" opacity="0.9"/><path d="M 60 26 L 76 30 L 72 44 L 58 42 Z" fill="#FF4F8B" opacity="0.55"/><path d="M 64 50 L 78 52 L 74 62 L 62 58 Z" fill="#FF4F8B" opacity="0.35"/><path d="M 30 54 L 38 52 L 36 62 Z" fill="#FF4F8B" opacity="0.5"/><rect x="46" y="56" width="8" height="8" rx="2" fill="#FF4F8B" opacity="0.4" transform="rotate(24 50 60)"/><circle cx="50" cy="42" r="17" fill="none" stroke="#FFFFFF" stroke-width="4.5"/><line x1="38" y1="54" x2="62" y2="30" stroke="#FFFFFF" stroke-width="4.5" stroke-linecap="round"/></svg></div>
+    <div class="num">方案 2</div>
+    <div class="name">气泡碎裂</div>
+    <div class="desc">广告气泡正在解体成碎块飞散，中央禁止环收尾。动感强，"广告被砸碎"的情绪表达，无播放元素所以无歧义。</div>
+  </div>
+
+  <div class="card">
+    <div class="icon-wrap"><svg viewBox="0 0 100 100"><rect x="4" y="4" width="92" height="92" rx="22" fill="#FF4F8B"/><text x="50" y="58" text-anchor="middle" font-family="Arial Black, Arial, sans-serif" font-size="34" font-weight="900" fill="#FFFFFF" letter-spacing="2">AD</text><circle cx="50" cy="50" r="32" fill="none" stroke="#1E1E24" stroke-width="7"/><line x1="28" y1="72" x2="72" y2="28" stroke="#1E1E24" stroke-width="7" stroke-linecap="round"/></svg></div>
+    <div class="num">方案 3</div>
+    <div class="name">No AD</div>
+    <div class="desc">最直白：粉底 + "AD" 字样 + 禁止环。零歧义，国际通用符号语言，任何语言的用户都能秒懂。桌面小尺寸下辨识度最高。</div>
+  </div>
+
+  <div class="card">
+    <div class="icon-wrap"><svg viewBox="0 0 100 100"><rect x="4" y="4" width="92" height="92" rx="22" fill="#1E1E24"/><g opacity="0.85"><rect x="22" y="24" width="56" height="34" rx="8" fill="#2A2A33" stroke="#FF4F8B" stroke-width="4"/><path d="M 34 58 L 40 68 L 46 58 Z" fill="#2A2A33" stroke="#FF4F8B" stroke-width="3"/><line x1="30" y1="34" x2="70" y2="34" stroke="#FF4F8B" stroke-width="3.5" stroke-linecap="round"/><line x1="30" y1="44" x2="62" y2="44" stroke="#FF4F8B" stroke-width="3.5" stroke-linecap="round" opacity="0.6"/></g><path d="M 24 80 L 36 70 L 48 80" fill="none" stroke="#FF4F8B" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M 48 80 L 60 70 L 72 80" fill="none" stroke="#FF4F8B" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+    <div class="num">方案 4</div>
+    <div class="name">跳过弹窗</div>
+    <div class="desc">弹窗气泡（半透明）+ 双箭头"跳过 »"。取自真实交互——弹窗底部"暂时跳过"按钮，用户每天在点的那个动作。</div>
+  </div>
+
+  <div class="card">
+    <div class="icon-wrap"><svg viewBox="0 0 100 100"><rect x="4" y="4" width="92" height="92" rx="22" fill="#1E1E24"/><rect x="16" y="24" width="68" height="42" rx="8" fill="#2A2A33"/><path d="M 42 37 L 56 45 L 42 53 Z" fill="#FF4F8B"/><g><rect x="54" y="30" width="26" height="14" rx="7" fill="#3A3A45" stroke="#55555F" stroke-width="2"/><text x="67" y="40.5" text-anchor="middle" font-family="Arial, sans-serif" font-size="9" font-weight="700" fill="#8888A0">0s</text><path d="M 58 47 L 62 51 L 70 43" fill="none" stroke="#7CFFB2" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></g><rect x="22" y="76" width="56" height="4" rx="2" fill="#3A3A45"/><rect x="22" y="76" width="40" height="4" rx="2" fill="#FF4F8B"/><circle cx="62" cy="78" r="4" fill="#FFFFFF"/></svg></div>
+    <div class="num">方案 5</div>
+    <div class="name">倒计时归零</div>
+    <div class="desc">播放器 + 角标"跳过广告"按钮：倒计时直接变 0s 且打勾（绿色），进度条正常推进。用真实广告 UI 的"已跳过"状态表达去广告，最贴近产品场景。</div>
+  </div>
+
+</div>
+</body>
+</html>

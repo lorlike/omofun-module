@@ -1,0 +1,16 @@
+<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+  <!-- 方案2(重做): 广告气泡碎裂 - 气泡正在解体成碎块, 无播放器歧义 -->
+  <rect x="4" y="4" width="92" height="92" rx="22" fill="#1E1E24"/>
+  <!-- 气泡主体(正在碎裂: 用缺口和碎片表现) -->
+  <!-- 左半块 -->
+  <path d="M 24 30 L 44 28 L 42 44 L 24 46 Z" fill="#FF4F8B" opacity="0.9"/>
+  <!-- 右半块(飞离, 更碎) -->
+  <path d="M 60 26 L 76 30 L 72 44 L 58 42 Z" fill="#FF4F8B" opacity="0.55"/>
+  <path d="M 64 50 L 78 52 L 74 62 L 62 58 Z" fill="#FF4F8B" opacity="0.35"/>
+  <!-- 小碎片 -->
+  <path d="M 30 54 L 38 52 L 36 62 Z" fill="#FF4F8B" opacity="0.5"/>
+  <rect x="46" y="56" width="8" height="8" rx="2" fill="#FF4F8B" opacity="0.4" transform="rotate(24 50 60)"/>
+  <!-- 中央禁止符(干净地盖在碎裂气泡上) -->
+  <circle cx="50" cy="42" r="17" fill="none" stroke="#FFFFFF" stroke-width="4.5"/>
+  <line x1="38" y1="54" x2="62" y2="30" stroke="#FFFFFF" stroke-width="4.5" stroke-linecap="round"/>
+</svg>

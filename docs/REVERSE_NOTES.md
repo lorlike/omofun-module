@@ -1,0 +1,130 @@
+# Omofun 逆向分析笔记
+
+> 目标: `com.omofuns.com` (omofun) v1.1.77 (versionCode 34)
+> 分析日期: 2026-12-09
+> 用途: 为 LSPosed 模块 (本仓库) 提供持续开发的知识基础
+
+## 1. 应用架构
+
+| 项 | 值 |
+|---|---|
+| 包名 | `com.omofuns.com` |
+| Application | `com.future.anime.MyApplication` (smali_classes4) |
+| 框架 | **Flutter** (Dart AOT, `libapp.so` ~13.9MB + `libflutter.so`) |
+| Dart 包名 | `package:dm233/...` (如 `dm233/features/sponsorship/...`) |
+| 本地存储 | **GetStorage** (`get_storage` pub 包), UTF-8 JSON 文件 |
+| 存储路径 | `/data/user/0/com.omofuns.com/app_flutter/GetStorage.gs` (+ `.bak`) |
+| 广告 SDK | 穿山甲(bykv/bytedance)、快手(kwad)、sigmob、windmill、广点通(gdt)、meishu、octopus |
+| 网络 | gRPC (libgrpc-proxy-lib.so, 有本地回环代理 + Lua 预处理器) |
+
+### 关键 Java 类 (smali_classes4/com/future/anime/)
+
+- `MainActivity` — 完整性信号采集 (`collectIntegritySignals`, `rootIndicatorHits`,
+  `collectSignatureDigests`)。**只是遥测上报，本地不阻断**。
+- `MyApplication` — `nativeInitializeGrpcProxyEvidence()` (libgrpc-proxy-lib.so)
+
+### 完整性检测指标 (MainActivity, 仅供参考)
+
+检查 `/data/adb/magisk`、`/data/adb/ksu`、`/system/bin/su`、
+`/data/local/tmp/frida-server`、`/data/local/tmp/re.frida.server` 等，
+结果作为 map 传给 Dart 层上报。未发现本地阻断逻辑。
+
+## 2. 赞助弹窗 (SponsorRequestSheet) 机制
+
+弹窗 UI: 底部弹窗, 文案 "看一段广告，支持我们继续更新 / 完成后可获得3次免费下载，
+并在24小时内不再弹出。你也可以选择直接赞助，完全自愿。"
+按钮: 观看广告 / 直接赞助 / 暂时跳过 (`sponsor_skip_button`)
+
+相关 Dart 代码 (libapp.so 字符串证据):
+
+- `package:dm233/features/sponsorship/presentation/widgets/sponsor_request_sheet.dart`
+- `package:dm233/core/services/episode_counter_service.dart`
+- `package:dm233/common/ads/reward_ad_manager.dart`
+- `package:dm233/features/downloads/application/download_reward_ad_service.dart`
+- 方法: `_recordLocalViewAndMaybeShowSponsor`, `recordLocalViewAndClaimPrompt`,
+  `get:shouldShowPrompt`, `_maybePrompt`, `recordPromptPresented`,
+  `sponsorCountdownSecondsForPresentation`
+- 日志: `VodDetailController: sponsor prompt suppressed because membership state is unresolved`
+
+## 3. 触发状态存储 (GetStorage.gs)
+
+JSON 文件, 键以用户 ID 为后缀 (如 `.13579`):
+
+| 键 | 语义 | 示例值 |
+|---|---|---|
+| `episode_counter_watched_count.<uid>` | 累计观看集数 | 635 |
+| `episode_counter_last_prompt.<uid>` | **上次弹窗时的观看数** (非时间戳!) | 635 |
+| `episode_counter_last_support_at.<uid>` | 上次看广告/赞助的时间戳 (ms) | 1775000000000 |
+| `episode_counter_prompt_presentation_count.<uid>` | 弹窗展示次数 | 6 |
+
+### 触发逻辑 (推断, 已实测验证)
+
+```
+shouldShowPrompt ≈
+    (watched_count - last_prompt >= THRESHOLD)      # 观看数差值达到阈值
+ && (now - last_support_at > 24h)                    # 不在 24h 免弹窗窗口内
+ && membership_state_resolved                        # 会员状态已解析 (会员不弹)
+```
+
+实测时间线 (2026-12-08 → 12-09):
+- `last_support_at` = 12-08 11:25 (用户看了广告, 得 3 次下载 + 24h 免弹)
+- 弹窗出现于 12-09 11:31 = **24h 窗口过期后 6 分钟** ✓
+
+> 注意: `last_prompt` 存的是观看数快照, 不是时间戳。
+> 模块压制策略因此是把 `last_prompt` 对齐到 `watched_count`。
+
+### 其他相关存储键 (后续开发参考)
+
+- `download.free_credits` — 免费下载次数余额
+- `download.last_reward_at` — 上次看激励广告领下载次数的时间戳
+- `ad_free` / `adCooldownSeconds` / `welfareAdCooldown` — 免广告权益相关
+
+## 4. GetStorage 行为 (Frida 实测)
+
+1. 进程启动时 **一次性整体读取** `GetStorage.gs` (open RDWR → read 全量 → Dart 内存持有 map)
+2. 之后每次 `write()` = 全量 JSON 序列化写回 (先写 `.gs` 再写 `.bak`)
+3. Dart 写回的是**内存中的 map**, 因此压制必须发生在 **首次读取之前**
+4. 文件内容为 UTF-8 JSON (含 CJK), 尾部空白容忍
+
+## 5. 模块压制策略 (已验证生效)
+
+Hook 点: `android.app.ContextImpl#getFilesDir`
+(app 启动极早期, Application attach 阶段, 远早于 Flutter 引擎初始化)
+
+改写规则 (见 `app/src/main/java/com/omo/adfree/MainHook.java`):
+
+```
+episode_counter_last_support_at.*  -> now            (永续 24h 免弹窗窗口)
+episode_counter_last_prompt.*      -> watched_count  (差值归零)
+episode_counter_prompt_presentation_count.* -> 9999  (保险)
+```
+
+验证结果 (2026-12-09):
+- LSPosed 日志: `pressed sponsor keys in /data/user/0/.../GetStorage.gs` ✓
+- 存储值被改写且 app 正常运行 ✓
+- app 后续写回不会复活旧值 (Dart 内存 map 即压制后的值) ✓
+
+## 6. 开发环境备忘
+
+- 构建: JDK 21 (`gradle.properties` 见仓库根 `local.gradle.properties` 说明),
+  AGP 8.7.3, compileSdk 35
+- 设备: OnePlus PKG110, Android 15, KernelSU + Zygisk + LSPosed v2.1.1 (7790)
+- 设备无 adb root 之外的 su 前 shell 限制; frida-server 需 su 启动
+- Frida 17.24.3: 附加需先 `su -c 'chmod 755 ... && nohup ... &'`,
+  17.x 中 `Memory.readUtf8String` 已移除, 用 `pointer.readUtf8String()`
+- LSPosed 配置库 `/data/adb/lspd/config/modules_config.db` 直接改写会被
+  lspd daemon 内存态覆盖, 启用模块请走管理器 UI
+
+## 7. Frida 工具脚本 (tools/frida/)
+
+- `tools/frida/observe_storage.js` — 观察 GetStorage.gs 的 open/read/write
+- `tools/frida/suppress_test.js` — 写入时改写 JSON 的原型 (模块逻辑的前身)
+- 用法: `frida -U -f com.omofuns.com -l tools/frida/observe_storage.js`
+
+## 8. 待办 / 后续方向
+
+- [ ] 弹窗阈值 THRESHOLD 的具体数值未确认 (可能来自服务端配置)
+- [ ] `download.free_credits` 是否也可利用 (无限下载次数?)
+- [ ] 第三方广告 SDK (穿山甲/快手/sigmob/windmill) 的激励视频加载链路
+- [ ] gRPC 本地代理 (libgrpc-proxy-lib.so) 与广告请求的关系
+- [ ] omofun app 更新后键名/逻辑变更的跟踪方案

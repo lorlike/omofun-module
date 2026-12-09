@@ -1,0 +1,25 @@
+# Gradle
+.gradle/
+build/
+!gradle/wrapper/gradle-wrapper.jar
+
+# IDE
+.idea/
+*.iml
+.vscode/
+local.properties
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Signing / keys
+*.jks
+*.keystore
+!debug.keystore
+
+# Build outputs (keep release metadata out of VCS)
+app/release/
+captures/
+.externalNativeBuild/
+.cxx/

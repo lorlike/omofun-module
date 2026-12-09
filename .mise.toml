@@ -1,0 +1,20 @@
+[tools]
+# Java: AGP 8.7 要求 JDK 17+; 固定用本机已装的 21 大版本
+java = "21"
+
+# Android SDK 大版本 (与已装 23.0 一致)
+android-sdk = "23"
+
+# Gradle 大版本 (项目 wrapper gradlew 是构建权威)
+gradle = "9"
+
+[env]
+# android-sdk 后端不自动导出 ANDROID_HOME, 指向 mise 默认安装布局
+ANDROID_HOME = "{{ xdg_data_home ~ '/mise/installs/android-sdk/' ~ vars.sdk_ver }}"
+ANDROID_SDK_ROOT = "{{ xdg_data_home ~ '/mise/installs/android-sdk/' ~ vars.sdk_ver }}"
+
+[vars]
+sdk_ver = "23.0"
+
+[settings]
+status.missing_tools = "if_other_versions_installed"

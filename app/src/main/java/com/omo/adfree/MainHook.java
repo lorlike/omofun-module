@@ -9,10 +9,11 @@ import java.io.FileOutputStream;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.util.Iterator;
-import java.util.Map;
 
 import de.robv.android.xposed.IXposedHookLoadPackage;
+import de.robv.android.xposed.IXposedHookZygoteInit;
 import de.robv.android.xposed.XC_MethodHook;
+import de.robv.android.xposed.XSharedPreferences;
 import de.robv.android.xposed.XposedBridge;
 import de.robv.android.xposed.XposedHelpers;
 import de.robv.android.xposed.callbacks.XC_LoadPackage;
@@ -56,16 +57,46 @@ import de.robv.android.xposed.callbacks.XC_LoadPackage;
  * Dart's in-memory map was loaded from our pressed file). That is exactly why
  * we hook an early method and finish before Flutter engine init reads the file.
  */
-public class MainHook implements IXposedHookLoadPackage {
+public class MainHook implements IXposedHookLoadPackage, IXposedHookZygoteInit {
 
     private static final String TARGET_PKG = "com.omofuns.com";
     private static final String TAG = "OmofunAdFree";
+    private static final String PREFS_NAME = "config";
+    private static final String KEY_SUPPRESS = "suppress_sponsor_popup";
+
+    private static String modulePath = null;
+
+    @Override
+    public void initZygote(StartupParam startupParam) {
+        modulePath = startupParam.modulePath;
+    }
+
+    /** Read the UI switch state; default ON. */
+    private static boolean isSuppressEnabled() {
+        // New XSharedPreferences (xposedsharedprefs meta-data): LSPosed redirects
+        // this to the module's prefs and handles SELinux; file must exist & be readable
+        try {
+            XSharedPreferences prefs = new XSharedPreferences("com.omo.adfree", PREFS_NAME);
+            prefs.reload();
+            boolean v = prefs.getBoolean(KEY_SUPPRESS, true);
+            XposedBridge.log("[" + TAG + "] prefs: canRead=" + prefs.getFile().canRead() + " value=" + v);
+            return v;
+        } catch (Throwable t) {
+            XposedBridge.log("[" + TAG + "] prefs read failed, default ON: " + t);
+            return true;
+        }
+    }
 
     @Override
     public void handleLoadPackage(XC_LoadPackage.LoadPackageParam lpp) {
         if (!TARGET_PKG.equals(lpp.packageName)) return;
 
-        XposedBridge.log("[" + TAG + "] loaded in " + lpp.packageName);
+        boolean enabled = isSuppressEnabled();
+        XposedBridge.log("[" + TAG + "] loaded in " + lpp.packageName + ", suppress=" + enabled);
+        if (!enabled) {
+            XposedBridge.log("[" + TAG + "] switch OFF, skipping");
+            return;
+        }
 
         // Hook ContextImpl.getFilesDir - called extremely early (Application attach),
         // long before the Flutter engine / Dart EpisodeCounterService reads GetStorage.

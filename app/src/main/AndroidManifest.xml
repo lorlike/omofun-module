@@ -2,9 +2,19 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <application
-        android:label="Omofun AdFree"
+        android:label="omofun module"
         android:icon="@mipmap/ic_launcher"
         android:allowBackup="false">
+
+        <!-- Launchable settings UI -->
+        <activity
+            android:name=".MainActivity"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
 
         <!-- LSPosed module metadata -->
         <meta-data
@@ -15,9 +25,14 @@
             android:value="Suppress Omofun sponsor ad popup (SponsorRequestSheet)" />
         <meta-data
             android:name="xposedminversion"
-            android:value="82" />
+            android:value="93" />
         <meta-data
             android:name="xposedscope"
             android:value="com.omofuns.com" />
+        <!-- enable New XSharedPreferences: LSPosed hooks our own checkMode so
+             MODE_WORLD_READABLE works and hooked apps can read the prefs -->
+        <meta-data
+            android:name="xposedsharedprefs"
+            android:value="true" />
     </application>
 </manifest>

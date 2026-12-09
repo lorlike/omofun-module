@@ -9,7 +9,7 @@ import android.widget.Switch;
 import android.widget.TextView;
 
 /**
- * Module settings UI: single switch controlling the sponsor-popup suppression.
+ * Module settings UI: switches for each feature.
  *
  * Uses LSPosed "New XSharedPreferences" (xposedsharedprefs meta-data):
  * LSPosed hooks our own ContextImpl.checkMode so MODE_WORLD_READABLE works
@@ -20,8 +20,10 @@ public class MainActivity extends Activity {
 
     public static final String PREFS_NAME = "config";
     public static final String KEY_SUPPRESS = "suppress_sponsor_popup";
+    public static final String KEY_BLOCK_UPDATE = "block_update_popup";
 
     private Switch switchSuppress;
+    private Switch switchUpdate;
     private TextView textStatus;
 
     @Override
@@ -30,9 +32,10 @@ public class MainActivity extends Activity {
         setContentView(R.layout.activity_main);
 
         switchSuppress = findViewById(R.id.switch_suppress);
+        switchUpdate = findViewById(R.id.switch_update);
         textStatus = findViewById(R.id.text_status);
 
-        final SharedPreferences prefs;
+        SharedPreferences prefs = null;
         try {
             // LSPosed hooks checkMode in our process: no SecurityException when active
             prefs = getSharedPreferences(PREFS_NAME, Context.MODE_WORLD_READABLE);
@@ -40,13 +43,21 @@ public class MainActivity extends Activity {
             // module not loaded (scope not enabled / LSPosed down) - plain fallback
             prefs = getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
         }
-        boolean enabled = prefs.getBoolean(KEY_SUPPRESS, true);
+        final SharedPreferences fPrefs = prefs;
 
-        switchSuppress.setChecked(enabled);
+        switchSuppress.setChecked(fPrefs.getBoolean(KEY_SUPPRESS, true));
         switchSuppress.setOnCheckedChangeListener(new CompoundButton.OnCheckedChangeListener() {
             @Override
             public void onCheckedChanged(CompoundButton buttonView, boolean isChecked) {
-                prefs.edit().putBoolean(KEY_SUPPRESS, isChecked).apply();
+                fPrefs.edit().putBoolean(KEY_SUPPRESS, isChecked).apply();
+            }
+        });
+
+        switchUpdate.setChecked(fPrefs.getBoolean(KEY_BLOCK_UPDATE, true));
+        switchUpdate.setOnCheckedChangeListener(new CompoundButton.OnCheckedChangeListener() {
+            @Override
+            public void onCheckedChanged(CompoundButton buttonView, boolean isChecked) {
+                fPrefs.edit().putBoolean(KEY_BLOCK_UPDATE, isChecked).apply();
             }
         });
 

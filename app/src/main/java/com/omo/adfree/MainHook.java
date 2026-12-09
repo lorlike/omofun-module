@@ -63,6 +63,11 @@ public class MainHook implements IXposedHookLoadPackage, IXposedHookZygoteInit {
     private static final String TAG = "OmofunAdFree";
     private static final String PREFS_NAME = "config";
     private static final String KEY_SUPPRESS = "suppress_sponsor_popup";
+    private static final String KEY_BLOCK_UPDATE = "block_update_popup";
+
+    // Fake versionCode reported to the app when block-update is ON.
+    // Must stay positive and fit int; 0x3FFFFFFF is far above any real release.
+    private static final int FAKE_VERSION_CODE = 0x3FFFFFFF;
 
     private static String modulePath = null;
 
@@ -71,19 +76,17 @@ public class MainHook implements IXposedHookLoadPackage, IXposedHookZygoteInit {
         modulePath = startupParam.modulePath;
     }
 
-    /** Read the UI switch state; default ON. */
-    private static boolean isSuppressEnabled() {
-        // New XSharedPreferences (xposedsharedprefs meta-data): LSPosed redirects
-        // this to the module's prefs and handles SELinux; file must exist & be readable
+    /** Read a boolean from the module prefs; default `def`. */
+    private static boolean pref(String key, boolean def) {
         try {
+            // New XSharedPreferences (xposedsharedprefs meta-data): LSPosed redirects
+            // this to the module's prefs and handles SELinux
             XSharedPreferences prefs = new XSharedPreferences("com.omo.adfree", PREFS_NAME);
             prefs.reload();
-            boolean v = prefs.getBoolean(KEY_SUPPRESS, true);
-            XposedBridge.log("[" + TAG + "] prefs: canRead=" + prefs.getFile().canRead() + " value=" + v);
-            return v;
+            return prefs.getBoolean(key, def);
         } catch (Throwable t) {
-            XposedBridge.log("[" + TAG + "] prefs read failed, default ON: " + t);
-            return true;
+            XposedBridge.log("[" + TAG + "] prefs " + key + " read failed, default " + def + ": " + t);
+            return def;
         }
     }
 
@@ -91,10 +94,19 @@ public class MainHook implements IXposedHookLoadPackage, IXposedHookZygoteInit {
     public void handleLoadPackage(XC_LoadPackage.LoadPackageParam lpp) {
         if (!TARGET_PKG.equals(lpp.packageName)) return;
 
-        boolean enabled = isSuppressEnabled();
-        XposedBridge.log("[" + TAG + "] loaded in " + lpp.packageName + ", suppress=" + enabled);
-        if (!enabled) {
-            XposedBridge.log("[" + TAG + "] switch OFF, skipping");
+        boolean suppress = pref(KEY_SUPPRESS, true);
+        boolean blockUpdate = pref(KEY_BLOCK_UPDATE, true);
+        XposedBridge.log("[" + TAG + "] loaded in " + lpp.packageName
+                + ", suppress=" + suppress + " blockUpdate=" + blockUpdate);
+
+        if (blockUpdate) {
+            hookFakeVersionCode(lpp.classLoader);
+        } else {
+            XposedBridge.log("[" + TAG + "] blockUpdate OFF, skipping version spoof");
+        }
+
+        if (!suppress) {
+            XposedBridge.log("[" + TAG + "] suppress OFF, skipping sponsor hook");
             return;
         }
 
@@ -120,6 +132,72 @@ public class MainHook implements IXposedHookLoadPackage, IXposedHookZygoteInit {
                     });
         } catch (Throwable t) {
             XposedBridge.log("[" + TAG + "] hook install failed: " + t);
+        }
+    }
+
+    /**
+     * Fake the app's own versionCode so the server-side CheckAppVersion always
+     * reports "no update". package_info_plus may read either getPackageInfo
+     * (PackageInfo) or getApplicationInfo (ApplicationInfo) - spoof both.
+     */
+    private static void hookFakeVersionCode(ClassLoader cl) {
+        try {
+            XC_MethodHook replaceVersion = new XC_MethodHook() {
+                @Override
+                protected void afterHookedMethod(MethodHookParam param) {
+                    try {
+                        Object info = param.getResult();
+                        if (info == null) return;
+                        String pkg = (String) XposedHelpers.getObjectField(info, "packageName");
+                        if (!TARGET_PKG.equals(pkg)) return;
+                        XposedHelpers.setIntField(info, "versionCode", FAKE_VERSION_CODE);
+                        try {
+                            XposedHelpers.setLongField(info, "longVersionCode", FAKE_VERSION_CODE);
+                        } catch (Throwable ignored) {
+                        }
+                    } catch (Throwable t) {
+                        XposedBridge.log("[" + TAG + "] spoof failed: " + t);
+                    }
+                }
+            };
+
+            // PackageManager.getPackageInfo(String, int) / (String, PackageInfoFlags)
+            XposedHelpers.findAndHookMethod(
+                    "android.app.ApplicationPackageManager", cl,
+                    "getPackageInfo", String.class, int.class, replaceVersion);
+            try {
+                Class<?> flagsCls = XposedHelpers.findClass(
+                        "android.content.pm.PackageManager$PackageInfoFlags", cl);
+                XposedHelpers.findAndHookMethod(
+                        "android.app.ApplicationPackageManager", cl,
+                        "getPackageInfo", String.class, flagsCls, replaceVersion);
+            } catch (Throwable ignored) {
+            }
+
+            // PackageManager.getApplicationInfo(String, int) / (String, ApplicationInfoFlags)
+            XposedHelpers.findAndHookMethod(
+                    "android.app.ApplicationPackageManager", cl,
+                    "getApplicationInfo", String.class, int.class, replaceVersion);
+            try {
+                Class<?> flagsCls2 = XposedHelpers.findClass(
+                        "android.content.pm.PackageManager$ApplicationInfoFlags", cl);
+                XposedHelpers.findAndHookMethod(
+                        "android.app.ApplicationPackageManager", cl,
+                        "getApplicationInfo", String.class, flagsCls2, replaceVersion);
+            } catch (Throwable ignored) {
+            }
+
+            // PackageManager.getPackageInfoAsUser(String, int, int) - some ROM paths
+            try {
+                XposedHelpers.findAndHookMethod(
+                        "android.app.ApplicationPackageManager", cl,
+                        "getPackageInfoAsUser", String.class, int.class, int.class, replaceVersion);
+            } catch (Throwable ignored) {
+            }
+
+            XposedBridge.log("[" + TAG + "] versionCode spoof installed (" + FAKE_VERSION_CODE + ")");
+        } catch (Throwable t) {
+            XposedBridge.log("[" + TAG + "] fake versionCode hook failed: " + t);
         }
     }
 

@@ -104,7 +104,55 @@ episode_counter_prompt_presentation_count.* -> 9999  (保险)
 - 存储值被改写且 app 正常运行 ✓
 - app 后续写回不会复活旧值 (Dart 内存 map 即压制后的值) ✓
 
-## 6. 开发环境备忘
+## 9. 自动更新提示弹窗机制 (已压制)
+
+弹窗文案: "发现新版本 v<latest> 已发布，建议立即更新。" 按钮: 稍后再说 / 立即更新
+
+### 链路
+
+```
+启动 (home_binding.dart 初始化)
+  → gRPC /app.bootstrap.v1.AppBootstrapService/CheckAppVersion
+    (CheckAppVersionRequest.field6 = build_number, 即客户端 versionCode)
+  → CheckAppVersionResponse (含 min_version_code / max_version_code 等字段)
+  → app_update_prompter.dart / AppUpdateService 判断
+  → 弹窗 (ModalBottomSheetRoute)
+```
+
+相关 Dart 文件:
+- `package:dm233/features/profile/domain/repositories/app_update_repository.dart`
+- `package:dm233/features/profile/data/datasources/app_update_remote_data_source.dart`
+- `package:dm233/features/profile/presentation/utils/app_update_prompter.dart`
+- `package:dm233/core/services/app_update_service.dart` / `app_update_observer.dart`
+- `AppUpdateInfo` / `AppUpdateType` / `latestVersion`
+
+### 版本号来源 (关键)
+
+Dart 通过 package_info_plus (`dev.fluttercommunity.plus/package_info` channel)
+获取客户端版本。**5.x 版本的 package_info_plus 走 `PackageManager.getApplicationInfo`
+(返回 ApplicationInfo), 而不是 getPackageInfo** —— 最初的模块只 hook 了
+getPackageInfo 所以伪装无效; 同时 hook getApplicationInfo (int/Flags 两个重载)
+后生效。
+
+### 压制方式 (block_update_popup 开关)
+
+hook 以下方法的返回值, 将 versionCode / longVersionCode 改写为 0x3FFFFFFF:
+- `ApplicationPackageManager.getPackageInfo(String, int)`
+- `ApplicationPackageManager.getPackageInfo(String, PackageInfoFlags)`
+- `ApplicationPackageManager.getApplicationInfo(String, int)`
+- `ApplicationPackageManager.getApplicationInfo(String, ApplicationInfoFlags)`
+- `ApplicationPackageManager.getPackageInfoAsUser(String, int, int)`
+
+效果: Dart 上报的 build_number = 1073741823 → 本地/服务端对比后 "版本不落后"
+→ 不弹更新提示。
+
+注意: gRPC 走 TLS (Dart 层终结, 自签证书 pinning, assets/flutter_assets/assets/cert/),
+网络层无法拦截; 伪装客户端版本号是唯一 LSPosed 可行点。
+
+副作用提示: "我的"页面/关于页显示的版本号也会变成 1073741823 (或对应大数),
+这是预期行为。
+
+## 10. 开发环境备忘
 
 - 构建: JDK 21 (`gradle.properties` 见仓库根 `local.gradle.properties` 说明),
   AGP 8.7.3, compileSdk 35
@@ -115,13 +163,13 @@ episode_counter_prompt_presentation_count.* -> 9999  (保险)
 - LSPosed 配置库 `/data/adb/lspd/config/modules_config.db` 直接改写会被
   lspd daemon 内存态覆盖, 启用模块请走管理器 UI
 
-## 7. Frida 工具脚本 (tools/frida/)
+## 11. Frida 工具脚本 (tools/frida/)
 
 - `tools/frida/observe_storage.js` — 观察 GetStorage.gs 的 open/read/write
 - `tools/frida/suppress_test.js` — 写入时改写 JSON 的原型 (模块逻辑的前身)
 - 用法: `frida -U -f com.omofuns.com -l tools/frida/observe_storage.js`
 
-## 8. 待办 / 后续方向
+## 12. 待办 / 后续方向
 
 - [ ] 弹窗阈值 THRESHOLD 的具体数值未确认 (可能来自服务端配置)
 - [ ] `download.free_credits` 是否也可利用 (无限下载次数?)

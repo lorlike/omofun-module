@@ -4,6 +4,8 @@
     <string name="app_title">omofun module</string>
     <string name="feature_title">去除赞助弹窗</string>
     <string name="feature_desc">压制 "看一段广告，支持我们继续更新" 弹窗，开启后需强停并重新打开 omofun 生效</string>
+    <string name="feature_update_title">去除更新提示</string>
+    <string name="feature_update_desc">压制 "发现新版本" 更新提示弹窗，开启后需强停并重新打开 omofun 生效</string>
     <string name="usage_title">使用说明</string>
     <string name="usage_body">1. 在 LSPosed 管理器中启用本模块，作用域勾选 com.omofuns.com\n2. 切换开关后，强停 omofun 并重新打开即可生效\n3. 模块日志: adb logcat | grep OmofunAdFree</string>
     <string name="status_active">模块已激活 (LSPosed 已加载)</string>

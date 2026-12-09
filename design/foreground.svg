@@ -1,0 +1,18 @@
+<svg width="108" height="108" viewBox="0 0 108 108" xmlns="http://www.w3.org/2000/svg">
+  <!-- Material adaptive icon foreground: 108x108 canvas, safe zone = center 66x66 (21..87) -->
+  <!-- 所有内容都在安全区内, 白色前景配合粉色背景 -->
+  <!-- 播放器(完好, 白色描边) -->
+  <g transform="translate(0 4)">
+    <rect x="22" y="38" width="40" height="30" rx="6" fill="none" stroke="#FFFFFF" stroke-width="3.5"/>
+    <path d="M 36 45 L 48 53 L 36 61 Z" fill="#FFFFFF"/>
+    <!-- 广告气泡被弹出右上 (白色半透明 + 划掉) -->
+    <g transform="translate(56 16)">
+      <rect x="0" y="0" width="26" height="16" rx="5" fill="#FFFFFF" opacity="0.92"/>
+      <path d="M 7 16 L 12 23 L 17 16 Z" fill="#FFFFFF" opacity="0.92"/>
+      <line x1="3" y1="8" x2="23" y2="8" stroke="#FF4F8B" stroke-width="3" stroke-linecap="round" opacity="0.85"/>
+      <line x1="2" y1="3" x2="24" y2="15" stroke="#FF4F8B" stroke-width="3" stroke-linecap="round"/>
+    </g>
+    <!-- 动势线 -->
+    <path d="M 60 44 Q 70 34, 76 30" fill="none" stroke="#FFFFFF" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="1 5" opacity="0.8"/>
+  </g>
+</svg>

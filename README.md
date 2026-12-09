@@ -44,10 +44,9 @@ tools/frida/                                     # Frida 验证脚本
 
 ## To Do
 
-- [ ] 弹窗阈值 THRESHOLD 的具体数值确认（可能来自服务端配置）
-- [ ] `download.free_credits`（免费下载次数）是否可扩展利用
-- [ ] 第三方广告 SDK（穿山甲/快手/sigmob/windmill）激励视频链路分析
-- [ ] omofun 版本更新后键名/逻辑变更跟踪（先跑 `tools/frida/observe_storage.js`）
+- [x] 去除赞助弹窗（看一段广告，支持我们继续更新）
+- [x] 去除更新检测提示（发现新版本）
+- [ ] 无下载次数限制（download.free_credits）
 
 ## 许可
 

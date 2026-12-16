@@ -70,7 +70,7 @@ public class MainHook implements IXposedHookLoadPackage, IXposedHookZygoteInit {
     // NOTE: 999999 crashed the app on the vod-detail page (local credits vs
     // server-side record consistency check). Keep the value plausible -
     // large enough to be practically unlimited, small enough to pass checks.
-    private static final long UNLIMITED_CREDITS = 999;
+    private static final long UNLIMITED_CREDITS = 99999; // verified working on device
 
     // Fake versionCode reported to the app when block-update is ON.
     // Kept well inside int32 and formatted like a real version so downstream

@@ -1,7 +1,7 @@
 # Omofun 逆向分析笔记
 
 > 目标: `com.omofuns.com` (omofun) v1.1.77 (versionCode 34)
-> 分析日期: 2026-12-09
+> 分析日期: 2026-12-09 (更新: 2026-12-16)
 > 用途: 为 LSPosed 模块 (本仓库) 提供持续开发的知识基础
 
 ## 1. 应用架构
@@ -15,7 +15,8 @@
 | 本地存储 | **GetStorage** (`get_storage` pub 包), UTF-8 JSON 文件 |
 | 存储路径 | `/data/user/0/com.omofuns.com/app_flutter/GetStorage.gs` (+ `.bak`) |
 | 广告 SDK | 穿山甲(bykv/bytedance)、快手(kwad)、sigmob、windmill、广点通(gdt)、meishu、octopus |
-| 网络 | gRPC (libgrpc-proxy-lib.so, 有本地回环代理 + Lua 预处理器) |
+| 网络 | gRPC (libgrpc-proxy-lib.so, 本地回环 TCP 转发 + TLS 到远端) |
+| 版本号来源 | package_info_plus (`dev.fluttercommunity.plus/package_info` channel), 5.x 走 `getApplicationInfo` |
 
 ### 关键 Java 类 (smali_classes4/com/future/anime/)
 
@@ -53,9 +54,11 @@ JSON 文件, 键以用户 ID 为后缀 (如 `.13579`):
 | 键 | 语义 | 示例值 |
 |---|---|---|
 | `episode_counter_watched_count.<uid>` | 累计观看集数 | 635 |
-| `episode_counter_last_prompt.<uid>` | **上次弹窗时的观看数** (非时间戳!) | 635 |
+| `episode_counter_last_prompt.<uid>` | **上次弹窗时的观看数快照** (非时间戳!) | 635 |
 | `episode_counter_last_support_at.<uid>` | 上次看广告/赞助的时间戳 (ms) | 1775000000000 |
 | `episode_counter_prompt_presentation_count.<uid>` | 弹窗展示次数 | 6 |
+| `download.free_credits` | 免费下载次数余额 | 46 |
+| `download.last_reward_at` | 上次看广告领次数时间戳 (ms) | 同上量级 |
 
 ### 触发逻辑 (推断, 已实测验证)
 
@@ -66,18 +69,10 @@ shouldShowPrompt ≈
  && membership_state_resolved                        # 会员状态已解析 (会员不弹)
 ```
 
-实测时间线 (2026-12-08 → 12-09):
-- `last_support_at` = 12-08 11:25 (用户看了广告, 得 3 次下载 + 24h 免弹)
-- 弹窗出现于 12-09 11:31 = **24h 窗口过期后 6 分钟** ✓
+实测时间线: 看广告得 3 次下载 + 24h 免弹, 弹窗出现于 24h 窗口过期后 6 分钟 ✓
 
 > 注意: `last_prompt` 存的是观看数快照, 不是时间戳。
 > 模块压制策略因此是把 `last_prompt` 对齐到 `watched_count`。
-
-### 其他相关存储键 (后续开发参考)
-
-- `download.free_credits` — 免费下载次数余额
-- `download.last_reward_at` — 上次看激励广告领下载次数的时间戳
-- `ad_free` / `adCooldownSeconds` / `welfareAdCooldown` — 免广告权益相关
 
 ## 4. GetStorage 行为 (Frida 实测)
 
@@ -94,17 +89,21 @@ Hook 点: `android.app.ContextImpl#getFilesDir`
 改写规则 (见 `app/src/main/java/com/omo/adfree/MainHook.java`):
 
 ```
+# suppress_sponsor_popup 开关 ON 时:
 episode_counter_last_support_at.*  -> now            (永续 24h 免弹窗窗口)
 episode_counter_last_prompt.*      -> watched_count  (差值归零)
 episode_counter_prompt_presentation_count.* -> 9999  (保险)
+
+# unlimited_download 开关 ON 时:
+download.free_credits              -> 99999          (下载次数回满)
 ```
 
-验证结果 (2026-12-09):
+验证结果:
 - LSPosed 日志: `pressed sponsor keys in /data/user/0/.../GetStorage.gs` ✓
 - 存储值被改写且 app 正常运行 ✓
 - app 后续写回不会复活旧值 (Dart 内存 map 即压制后的值) ✓
 
-## 9. 自动更新提示弹窗机制 (已压制)
+## 6. 自动更新提示弹窗机制 (已压制)
 
 弹窗文案: "发现新版本 v<latest> 已发布，建议立即更新。" 按钮: 稍后再说 / 立即更新
 
@@ -151,36 +150,61 @@ versionName 改写为 "9.9.9":
 > (因异常中断而"不弹", 但伴随 SIGSEGV 风险); 改为温和的 99999999/9.9.9 后
 > 无异常且不弹, 伪装被正常处理。
 
+副作用提示: "我的"页面/关于页显示的版本号会变成 9.9.9 (99999999), 这是预期行为。
+
 注意: gRPC 走 TLS (Dart 层终结, 自签证书 pinning, assets/flutter_assets/assets/cert/),
 网络层无法拦截; 伪装客户端版本号是唯一 LSPosed 可行点。
 
-副作用提示: "我的"页面/关于页显示的版本号会变成 9.9.9 (99999999), 这是预期行为。
+## 6.1 下载次数无限 (unlimited_download 开关)
 
-## 10. 开发环境备忘
+机制: 启动时 (Dart 读取前) 把 GetStorage 的 `download.free_credits` 回满到
+**99999**。之后扣减都在这个大数上进行, "次数不足弹广告"永不触发。
 
-- 构建: JDK 21 (`gradle.properties` 见仓库根 `local.gradle.properties` 说明),
-  AGP 8.7.3, compileSdk 35
+相关 Dart 代码:
+- `package:dm233/features/downloads/application/download_credit_service.dart`
+- `DownloadCreditService` / `get:availableCredits` / `consumeCredits` /
+  `_consumeDownloadCredits` / `addCredits` / `_ensureDownloadCredits` /
+  `_remainingCreditsLabel`
+
+> 调参记录 (番剧详情页闪退排查):
+> - 999999 → **番剧详情页必闪退** (静默 SIGSEGV, 无 tombstone/logcat 痕迹;
+>   推测本地次数与服务端记录做一致性校验, 值过大失败)
+> - 500 / 999 / 99999 → 均正常
+> - 定版 99999: 实际用不完, 且离崩溃值有 10 倍安全距离
+
+> 已知 bug 修复: pressStorageKeys 曾无视 suppress 开关始终压制 episode 键;
+> 已修复, episode 键仅在 suppress_sponsor_popup=true 时处理。
+
+## 7. 开发环境备忘
+
+- 构建: mise 固定 java 21 / android-sdk 23 / gradle 9 (见 .mise.toml),
+  AGP 8.7.3, compileSdk 35, JDK 21 必需 (27 会 JdkImageTransform 失败)
 - 设备: OnePlus PKG110, Android 15, KernelSU + Zygisk + LSPosed v2.1.1 (7790)
-- 设备无 adb root 之外的 su 前 shell 限制; frida-server 需 su 启动
-- Frida 17.24.3: 附加需先 `su -c 'chmod 755 ... && nohup ... &'`,
-  17.x 中 `Memory.readUtf8String` 已移除, 用 `pointer.readUtf8String()`
+- frida-server 需 su 启动; Frida 17.24.3: `Memory.readUtf8String` 已移除,
+  用 `pointer.readUtf8String()`
 - LSPosed 配置库 `/data/adb/lspd/config/modules_config.db` 直接改写会被
   lspd daemon 内存态覆盖, 启用模块请走管理器 UI
+- LSPosed 模块更新 APK 后, 模块 meta-data 缓存不刷新 (apk_path 仍旧),
+  需重启手机 / 重新启用模块才会识别新增 meta-data (如 xposedsharedprefs)
+- APK 签名: debug.keystore (android/androiddebugkey), zipalign + apksigner
+- 图标渲染: SVG→PNG 用 Edge headless screenshot (cairosvg 在 Windows 缺 cairo DLL),
+  注意 SVG 需显式 width/height 否则小尺寸渲染错位; 包一层 HTML 控制铺满
 
-## 11. Frida 工具脚本 (tools/frida/)
+## 8. Frida 工具脚本 (tools/frida/)
 
 - `tools/frida/observe_storage.js` — 观察 GetStorage.gs 的 open/read/write
 - `tools/frida/suppress_test.js` — 写入时改写 JSON 的原型 (模块逻辑的前身)
 - 用法: `frida -U -f com.omofuns.com -l tools/frida/observe_storage.js`
+- 其他验证脚本 (grpc 嗅探/package_info 追踪等) 在 E:/Desktop/project/anime/frida/
 
-## 12. 待办 / 后续方向
+## 9. 待办 / 后续方向
 
 技术待办:
 
 - [ ] 弹窗阈值 THRESHOLD 的具体数值未确认 (可能来自服务端配置)
-- [ ] `download.free_credits` 是否也可利用 (无限下载次数?)
 - [ ] 第三方广告 SDK (穿山甲/快手/sigmob/windmill) 的激励视频加载链路
 - [ ] gRPC 本地代理 (libgrpc-proxy-lib.so) 与广告请求的关系
 - [ ] omofun app 更新后键名/逻辑变更的跟踪方案
 - [ ] 更新提示: "关于"页版本号显示为 9.9.9 (伪装副作用), 可考虑只 mock
       CheckAppVersion 上报值而不改全局版本号
+- [ ] free_credits 崩溃的确切原因 (服务端校验接口) 未定位, 仅靠经验值规避

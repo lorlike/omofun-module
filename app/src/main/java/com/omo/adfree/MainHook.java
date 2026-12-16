@@ -67,9 +67,10 @@ public class MainHook implements IXposedHookLoadPackage, IXposedHookZygoteInit {
     private static final String KEY_UNLIMITED_DL = "unlimited_download";
 
     // Top-up value for download.free_credits (unlimited downloads).
-    // Large enough to be practically inexhaustible, small enough to stay
-    // clear of any int/JSON edge cases.
-    private static final long UNLIMITED_CREDITS = 999999;
+    // NOTE: 999999 crashed the app on the vod-detail page (local credits vs
+    // server-side record consistency check). Keep the value plausible -
+    // large enough to be practically unlimited, small enough to pass checks.
+    private static final long UNLIMITED_CREDITS = 999;
 
     // Fake versionCode reported to the app when block-update is ON.
     // Kept well inside int32 and formatted like a real version so downstream
@@ -244,14 +245,14 @@ public class MainHook implements IXposedHookLoadPackage, IXposedHookZygoteInit {
             java.util.List<String> watchedKeys = new java.util.ArrayList<>();
             while (keys.hasNext()) {
                 String k = keys.next();
-                if (k.startsWith("episode_counter_last_support_at")) {
+                if (suppress && k.startsWith("episode_counter_last_support_at")) {
                     if (obj.optLong(k, 0) < now - 60_000L) {
                         obj.put(k, now);
                         changed = true;
                     }
-                } else if (k.startsWith("episode_counter_watched_count")) {
+                } else if (suppress && k.startsWith("episode_counter_watched_count")) {
                     watchedKeys.add(k);
-                } else if (k.equals("download.free_credits")) {
+                } else if (unlimitedDl && k.equals("download.free_credits")) {
                     // Unlimited downloads: top up free credits before Dart reads them.
                     // All subsequent decrements happen on this large value in memory,
                     // so the "watch an ad for more credits" prompt can never trigger.

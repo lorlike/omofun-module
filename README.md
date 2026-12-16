@@ -46,7 +46,7 @@ tools/frida/                                     # Frida 验证脚本
 
 - [x] 去除赞助弹窗（看一段广告，支持我们继续更新）
 - [x] 去除更新检测提示（发现新版本）
-- [ ] 无下载次数限制（download.free_credits）
+- [x] 无下载次数限制（download.free_credits）
 
 ## 许可
 

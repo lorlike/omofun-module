@@ -64,6 +64,12 @@ public class MainHook implements IXposedHookLoadPackage, IXposedHookZygoteInit {
     private static final String PREFS_NAME = "config";
     private static final String KEY_SUPPRESS = "suppress_sponsor_popup";
     private static final String KEY_BLOCK_UPDATE = "block_update_popup";
+    private static final String KEY_UNLIMITED_DL = "unlimited_download";
+
+    // Top-up value for download.free_credits (unlimited downloads).
+    // Large enough to be practically inexhaustible, small enough to stay
+    // clear of any int/JSON edge cases.
+    private static final long UNLIMITED_CREDITS = 999999;
 
     // Fake versionCode reported to the app when block-update is ON.
     // Kept well inside int32 and formatted like a real version so downstream
@@ -99,8 +105,10 @@ public class MainHook implements IXposedHookLoadPackage, IXposedHookZygoteInit {
 
         boolean suppress = pref(KEY_SUPPRESS, true);
         boolean blockUpdate = pref(KEY_BLOCK_UPDATE, true);
+        boolean unlimitedDl = pref(KEY_UNLIMITED_DL, true);
         XposedBridge.log("[" + TAG + "] loaded in " + lpp.packageName
-                + ", suppress=" + suppress + " blockUpdate=" + blockUpdate);
+                + ", suppress=" + suppress + " blockUpdate=" + blockUpdate
+                + " unlimitedDl=" + unlimitedDl);
 
         if (blockUpdate) {
             hookFakeVersionCode(lpp.classLoader);
@@ -113,6 +121,11 @@ public class MainHook implements IXposedHookLoadPackage, IXposedHookZygoteInit {
             return;
         }
 
+        if (!suppress && !unlimitedDl) {
+            XposedBridge.log("[" + TAG + "] suppress+unlimitedDl OFF, skipping storage press");
+            // note: skip only the storage press; blockUpdate hook is independent
+            return;
+        }
         // Hook ContextImpl.getFilesDir - called extremely early (Application attach),
         // long before the Flutter engine / Dart EpisodeCounterService reads GetStorage.
         try {
@@ -127,7 +140,7 @@ public class MainHook implements IXposedHookLoadPackage, IXposedHookZygoteInit {
                             done = true;
                             try {
                                 Context ctx = (Context) param.thisObject;
-                                pressStorageKeys(ctx);
+                                pressStorageKeys(ctx, suppress, unlimitedDl);
                             } catch (Throwable t) {
                                 XposedBridge.log("[" + TAG + "] press failed: " + t);
                             }
@@ -208,7 +221,7 @@ public class MainHook implements IXposedHookLoadPackage, IXposedHookZygoteInit {
         }
     }
 
-    private static void pressStorageKeys(Context ctx) {
+    private static void pressStorageKeys(Context ctx, boolean suppress, boolean unlimitedDl) {
         File dir = ctx.getFilesDir(); // .../files  -> app_flutter lives next to it: /data/user/0/<pkg>/app_flutter
         // Actually GetStorage container dir is ctx.getFilesDir().getParentFile() + "/app_flutter"
         File base = dir.getParentFile();
@@ -238,6 +251,14 @@ public class MainHook implements IXposedHookLoadPackage, IXposedHookZygoteInit {
                     }
                 } else if (k.startsWith("episode_counter_watched_count")) {
                     watchedKeys.add(k);
+                } else if (k.equals("download.free_credits")) {
+                    // Unlimited downloads: top up free credits before Dart reads them.
+                    // All subsequent decrements happen on this large value in memory,
+                    // so the "watch an ad for more credits" prompt can never trigger.
+                    if (unlimitedDl && obj.optLong(k, 0) < UNLIMITED_CREDITS) {
+                        obj.put(k, UNLIMITED_CREDITS);
+                        changed = true;
+                    }
                 }
             }
             for (String wk : watchedKeys) {

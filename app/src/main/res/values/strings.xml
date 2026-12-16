@@ -6,6 +6,8 @@
     <string name="feature_desc">观看视频时不再弹出 "看一段广告，支持我们继续更新" 弹窗</string>
     <string name="feature_update_title">去除更新提示</string>
     <string name="feature_update_desc">打开应用时不再弹出 "发现新版本" 更新提示</string>
+    <string name="feature_dl_title">下载次数无限</string>
+    <string name="feature_dl_desc">启动时自动回满下载次数，无需观看广告领取</string>
     <string name="usage_title">使用说明</string>
     <string name="usage_body">1. 在 LSPosed 管理器中启用本模块，作用域勾选 omofun\n2. 切换开关后，强停 omofun 并重新打开即可生效</string>
     <string name="status_active">模块已生效</string>

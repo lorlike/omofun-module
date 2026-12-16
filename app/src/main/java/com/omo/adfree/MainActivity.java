@@ -21,9 +21,11 @@ public class MainActivity extends Activity {
     public static final String PREFS_NAME = "config";
     public static final String KEY_SUPPRESS = "suppress_sponsor_popup";
     public static final String KEY_BLOCK_UPDATE = "block_update_popup";
+    public static final String KEY_UNLIMITED_DL = "unlimited_download";
 
     private Switch switchSuppress;
     private Switch switchUpdate;
+    private Switch switchDownload;
     private TextView textStatus;
 
     @Override
@@ -33,6 +35,7 @@ public class MainActivity extends Activity {
 
         switchSuppress = findViewById(R.id.switch_suppress);
         switchUpdate = findViewById(R.id.switch_update);
+        switchDownload = findViewById(R.id.switch_download);
         textStatus = findViewById(R.id.text_status);
 
         SharedPreferences prefs = null;
@@ -58,6 +61,14 @@ public class MainActivity extends Activity {
             @Override
             public void onCheckedChanged(CompoundButton buttonView, boolean isChecked) {
                 fPrefs.edit().putBoolean(KEY_BLOCK_UPDATE, isChecked).apply();
+            }
+        });
+
+        switchDownload.setChecked(fPrefs.getBoolean(KEY_UNLIMITED_DL, true));
+        switchDownload.setOnCheckedChangeListener(new CompoundButton.OnCheckedChangeListener() {
+            @Override
+            public void onCheckedChanged(CompoundButton buttonView, boolean isChecked) {
+                fPrefs.edit().putBoolean(KEY_UNLIMITED_DL, isChecked).apply();
             }
         });
 
